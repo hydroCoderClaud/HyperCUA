@@ -1,0 +1,31 @@
+{
+  "name": "hypercua-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone local MCP server for desktop computer use",
+  "bin": {
+    "hypercua-mcp": "dist/main.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "test:windows:integration": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows-integration.ps1",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@modelcontextprotocol/client": "2.5.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

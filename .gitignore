@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+native/windows/bin/
+native/windows/obj/
+native/windows/publish/
+native/windows/fixture/bin/
+native/windows/fixture/obj/
+native/windows/fixture/publish/
+.tools/
+.artifacts/
+.DS_Store

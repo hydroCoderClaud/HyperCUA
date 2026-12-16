@@ -1,0 +1,44 @@
+# HyperCUA
+
+HyperCUA is an independent local MCP server for observing and operating desktop applications. It is a standalone MCP host capability and has no dependency on HyperAgent or DeepSeek Harness.
+
+The first implementation target is a local stdio MCP server with a platform provider interface. Windows support is in progress, followed by macOS. The Windows helper searches Start menu applications, launches selected results, enumerates running applications and windows, reads UI Automation trees, captures screenshots and supports basic input through the MCP tools.
+
+## Development
+
+Requirements are Node.js 22 or newer and npm. Building the Windows native helper also requires the .NET 10 SDK and Windows Desktop targeting pack.
+
+```powershell
+npm install
+npm run typecheck
+npm test
+npm run build:windows
+npm run build
+```
+
+`npm run test:windows:integration` builds the helper and verifies application discovery. The full desktop fixture opens a native desktop-approval dialog and then exercises accessibility, screenshot and input tools. Run it interactively and approve only the named HyperCUA test fixture:
+
+```powershell
+$env:HYPERCUA_RUN_WINDOWS_INTERACTIVE_TESTS = '1'
+npm run test:windows:integration
+Remove-Item Env:HYPERCUA_RUN_WINDOWS_INTERACTIVE_TESTS
+```
+
+The MCP process owns stdout for protocol messages. Diagnostic output belongs on stderr.
+
+After building, point any stdio MCP client at `node` with the absolute path to `dist/main.js` as its argument. For example, a generic MCP server entry is:
+
+```json
+{
+  "command": "node",
+  "args": ["C:/path/to/HyperCUA/dist/main.js"]
+}
+```
+
+## Current status
+
+- Standalone MCP stdio transport and tool catalog: implemented with 15 tools.
+- Windows helper and provider: Start menu app search and launch, running app/window discovery, accessibility, screenshots, desktop authorization, best-effort app activation, coordinate click, text input and key input are implemented. Windows can refuse an app's request to take foreground. In that case HyperCUA asks the client to have the user activate it.
+- macOS provider: not implemented.
+- Desktop authorization: granted once per MCP connection after local confirmation. See [the development plan](docs/DEVELOPMENT_PLAN.md).
+- Image-result compatibility and helper reuse: pending platform validation.
