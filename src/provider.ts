@@ -28,8 +28,6 @@ export interface DesktopProvider {
   typeText(request: TextInputRequest, signal?: AbortSignal): Promise<DesktopActionResult>
   /** Press a key with optional modifiers. */
   pressKey(request: KeyInputRequest, signal?: AbortSignal): Promise<DesktopActionResult>
-  /** Release all input held by this connection. */
-  releaseInputs(signal?: AbortSignal): Promise<void>
   /** Close native resources owned by this connection. */
   close(): Promise<void>
 }
@@ -188,6 +186,5 @@ export class UnavailableDesktopProvider implements DesktopProvider {
   async click(_request: ClickRequest): Promise<DesktopActionResult> { return this.unavailable() }
   async typeText(_request: TextInputRequest): Promise<DesktopActionResult> { return this.unavailable() }
   async pressKey(_request: KeyInputRequest): Promise<DesktopActionResult> { return this.unavailable() }
-  async releaseInputs(): Promise<void> { return this.unavailable() }
   async close(): Promise<void> {}
 }

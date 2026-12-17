@@ -46,6 +46,7 @@ const NativeActionResult = z.object({ dispatched: z.boolean(), message: z.string
 
 const MAX_NATIVE_LINE_BYTES = 16 * 1024 * 1024
 const NATIVE_REQUEST_TIMEOUT_MS = 30_000
+const NATIVE_ACCESS_PROMPT_TIMEOUT_MS = 5 * 60_000
 
 /** Native process wrapper that validates every JSONL reply before exposing it to MCP. */
 export class WindowsDesktopProvider implements DesktopProvider {
@@ -137,19 +138,10 @@ export class WindowsDesktopProvider implements DesktopProvider {
     return NativeActionResult.parse(await this.request('pressKey', request, signal))
   }
 
-  async releaseInputs(signal?: AbortSignal): Promise<void> {
-    await this.request('releaseInputs', {}, signal)
-  }
-
   async close(): Promise<void> {
     if (this.closing) return
     const helper = this.helper
     if (helper === undefined) { this.closing = true; return }
-    try {
-      await this.request('releaseInputs', {})
-    } catch {
-      // The process close below is the final input-release fallback.
-    }
     this.closing = true
     helper.stdin.end()
     await Promise.race([
@@ -185,7 +177,8 @@ export class WindowsDesktopProvider implements DesktopProvider {
       return await Promise.race([
         outcome,
         new Promise<never>((_resolve, reject) => {
-          timer = setTimeout(() => reject(new DesktopProviderError('NATIVE_TIMEOUT', `${method} exceeded ${NATIVE_REQUEST_TIMEOUT_MS}ms.`)), NATIVE_REQUEST_TIMEOUT_MS)
+          const timeoutMs = method === 'grantDesktopAccess' ? NATIVE_ACCESS_PROMPT_TIMEOUT_MS : NATIVE_REQUEST_TIMEOUT_MS
+          timer = setTimeout(() => reject(new DesktopProviderError('NATIVE_TIMEOUT', `${method} exceeded ${timeoutMs}ms.`)), timeoutMs)
         }),
         ...(signal === undefined ? [] : [new Promise<never>((_resolve, reject) => {
           abortListener = () => {
@@ -215,7 +208,7 @@ export class WindowsDesktopProvider implements DesktopProvider {
     if (process.platform !== 'win32') throw new DesktopProviderError('UNSUPPORTED_PLATFORM', 'The Windows provider can only run on Windows.')
     if (!existsSync(this.helperPath)) throw new DesktopProviderError('NATIVE_HELPER_MISSING', `Windows helper not found at ${this.helperPath}. Build it with npm run build:windows.`)
 
-    this.startup = new Promise<void>((resolve, reject) => {
+    const startup = new Promise<void>((resolve, reject) => {
       const helper = spawn(this.helperPath, [], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })
       this.helper = helper
       helper.stderr.on('data', (chunk: Buffer) => {
@@ -252,6 +245,21 @@ export class WindowsDesktopProvider implements DesktopProvider {
         reject(error)
       })
     })
+    let trackedStartup: Promise<void>
+    trackedStartup = startup.catch(error => {
+      if (this.startup === trackedStartup) {
+        this.startup = undefined
+        const helper = this.helper
+        this.helper = undefined
+        this.lines?.close()
+        this.lines = undefined
+        this.waitingLines.length = 0
+        this.rejectLineWaiters(error instanceof Error ? error : new Error(String(error)))
+        if (helper !== undefined && helper.exitCode === null && helper.signalCode === null) helper.kill()
+      }
+      throw error
+    })
+    this.startup = trackedStartup
     if (signal === undefined) return this.startup
     let abortListener: (() => void) | undefined
     try {

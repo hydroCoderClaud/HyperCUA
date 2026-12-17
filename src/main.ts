@@ -14,7 +14,6 @@ const transport = new StdioServerTransport()
 try {
   await server.connect(transport)
   const shutdown = async () => {
-    await provider.releaseInputs().catch(() => undefined)
     await provider.close()
     await server.close()
   }

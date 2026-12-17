@@ -81,7 +81,6 @@ internal static class Program
             "click" => Click(parameters),
             "typeText" => TypeText(parameters),
             "pressKey" => PressKey(parameters),
-            "releaseInputs" => new { released = Array.Empty<string>() },
             _ => throw new NativeFailure("UNSUPPORTED", $"Unknown native operation '{method}'."),
         };
     }
@@ -362,13 +361,13 @@ internal static class Program
         var activated = Windows.ActivateWindow(window);
         if (activated)
         {
-            Windows.GetWindowThreadProcessId(Windows.GetForegroundWindow(), out var foregroundProcessId);
-            activated = foregroundProcessId == (uint)processId;
+            activated = Windows.GetForegroundWindow() == window;
         }
+        if (activated) return new { dispatched = true };
         return new
         {
-            dispatched = activated,
-            message = activated ? null : "Windows kept another application in the foreground. Ask the user to activate the selected application before input.",
+            dispatched = false,
+            message = "Windows kept another application in the foreground. Ask the user to activate the selected application before input.",
         };
     }
 
@@ -599,7 +598,7 @@ internal static class Program
 
         var screenX = bounds.Left + (int)Math.Round((double)x * (bounds.Right - bounds.Left) / map.PixelWidth);
         var screenY = bounds.Top + (int)Math.Round((double)y * (bounds.Bottom - bounds.Top) / map.PixelHeight);
-        ValidateForegroundProcess(processId);
+        ValidateForegroundProcess(processId, OptionalWindowId(parameters));
         var point = new Windows.Point { X = screenX, Y = screenY };
         var hitWindow = Windows.GetAncestor(Windows.WindowFromPoint(point), Windows.GA_ROOT);
         if (hitWindow != window) throw new NativeFailure("WINDOW_OBSCURED", "Another window is above the selected click point.");
@@ -614,7 +613,7 @@ internal static class Program
     {
         RequireInteractiveDesktop();
         var processId = ParseProcessId(RequiredString(parameters, "appId"));
-        ValidateForegroundProcess(processId);
+        ValidateForegroundProcess(processId, OptionalWindowId(parameters));
         var text = RequiredString(parameters, "text");
         if (text.Length > 20_000) throw new NativeFailure("INVALID_ARGUMENT", "Text input exceeds 20,000 characters.");
         foreach (var character in text)
@@ -630,7 +629,7 @@ internal static class Program
     {
         RequireInteractiveDesktop();
         var processId = ParseProcessId(RequiredString(parameters, "appId"));
-        ValidateForegroundProcess(processId);
+        ValidateForegroundProcess(processId, OptionalWindowId(parameters));
         var key = RequiredString(parameters, "key");
         var modifiers = parameters.TryGetProperty("modifiers", out var modifierValue)
             ? modifierValue.EnumerateArray().Select(value => value.GetString() ?? "").ToArray()
@@ -701,11 +700,16 @@ internal static class Program
         if (ownerProcessId != (uint)processId || !Windows.IsWindow(window)) throw new NativeFailure("WINDOW_UNAVAILABLE", "The selected window is not owned by this application or has closed.");
     }
 
-    private static void ValidateForegroundProcess(int processId)
+    private static string? OptionalWindowId(JsonElement parameters) =>
+        parameters.TryGetProperty("windowId", out var value) ? value.GetString() : null;
+
+    private static void ValidateForegroundProcess(int processId, string? requestedWindowId)
     {
         var foreground = Windows.GetForegroundWindow();
         Windows.GetWindowThreadProcessId(foreground, out var foregroundProcessId);
         if (foregroundProcessId != (uint)processId) throw new NativeFailure("FOREGROUND_REQUIRED", "Bring the selected application to the foreground before typing or pressing a key.");
+        if (requestedWindowId is not null && requestedWindowId != Windows.HandleId(foreground))
+            throw new NativeFailure("FOREGROUND_WINDOW_REQUIRED", "Bring the selected window to the foreground before typing or pressing a key.");
     }
 
     private static void RequireInteractiveDesktop()

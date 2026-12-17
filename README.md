@@ -35,9 +35,21 @@ After building, point any stdio MCP client at `node` with the absolute path to `
 }
 ```
 
+Start each desktop operation sequence with `cua_begin_task`. Pass its returned `taskId` to every desktop tool, then call `cua_end_task` when the task is complete or abandoned. If a later run on the same HyperCUA connection has lost the ID, use `cua_get_active_task` to recover it. This tool returns `{"active":false}` when this connection has no active task. It cannot retrieve a task owned by another connection. Independent HyperCUA processes for the current user share one desktop lease, so a second task receives `DESKTOP_BUSY` until the current lease ends. Normal connection shutdown releases the lease. After a process crash, another process can reclaim it once the owner has exited and its heartbeat record has been stale for 60 seconds.
+
+```json
+[
+  { "name": "cua_begin_task", "arguments": {} },
+  { "name": "cua_list_apps", "arguments": { "taskId": "<returned-task-id>" } },
+  { "name": "cua_end_task", "arguments": { "taskId": "<returned-task-id>" } }
+]
+```
+
+Use `cua_get_active_task` only to recover a task ID that was lost between runs on the same connection.
+
 ## Current status
 
-- Standalone MCP stdio transport and tool catalog: implemented with 15 tools.
+- Standalone MCP stdio transport and tool catalog: implemented with 17 tools, including explicit exclusive desktop task leases.
 - Windows helper and provider: Start menu app search and launch, running app/window discovery, accessibility, screenshots, desktop authorization, best-effort app activation, coordinate click, text input and key input are implemented. Windows can refuse an app's request to take foreground. In that case HyperCUA asks the client to have the user activate it.
 - macOS provider: not implemented.
 - Desktop authorization: granted once per MCP connection after local confirmation. See [the development plan](docs/DEVELOPMENT_PLAN.md).
