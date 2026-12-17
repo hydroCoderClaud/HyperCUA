@@ -47,6 +47,8 @@ const NativeActionResult = z.object({ dispatched: z.boolean(), message: z.string
 const MAX_NATIVE_LINE_BYTES = 16 * 1024 * 1024
 const NATIVE_REQUEST_TIMEOUT_MS = 30_000
 const NATIVE_ACCESS_PROMPT_TIMEOUT_MS = 5 * 60_000
+export const packagedWindowsHelperPath = fileURLToPath(new URL('../dist/windows-x64/HyperCUA.Windows.exe', import.meta.url))
+const MISSING_HELPER_GUIDANCE = 'Reinstall hypercua-mcp, or run npm run build:windows in a source checkout.'
 
 /** Native process wrapper that validates every JSONL reply before exposing it to MCP. */
 export class WindowsDesktopProvider implements DesktopProvider {
@@ -60,11 +62,11 @@ export class WindowsDesktopProvider implements DesktopProvider {
   private readonly lineWaiters: Array<{ resolve(value: string): void; reject(error: Error): void }> = []
 
   constructor(private readonly helperPath = process.env.HYPERCUA_WINDOWS_HELPER
-    ?? fileURLToPath(new URL('../.artifacts/windows/publish/HyperCUA.Windows.exe', import.meta.url))) {}
+    ?? packagedWindowsHelperPath) {}
 
   async getStatus(signal?: AbortSignal): Promise<DesktopStatus> {
     if (!existsSync(this.helperPath)) {
-      return { platform: 'win32', ready: false, permissions: { accessibility: 'unknown' }, detail: `Windows helper not found at ${this.helperPath}. Build it with npm run build:windows.` }
+      return { platform: 'win32', ready: false, permissions: { accessibility: 'unknown' }, detail: `Windows helper not found at ${this.helperPath}. ${MISSING_HELPER_GUIDANCE}` }
     }
     try {
       const native = NativeStatus.parse(await this.request('getStatus', {}, signal))
@@ -206,7 +208,7 @@ export class WindowsDesktopProvider implements DesktopProvider {
     if (this.startup !== undefined) return this.startup
     signal?.throwIfAborted()
     if (process.platform !== 'win32') throw new DesktopProviderError('UNSUPPORTED_PLATFORM', 'The Windows provider can only run on Windows.')
-    if (!existsSync(this.helperPath)) throw new DesktopProviderError('NATIVE_HELPER_MISSING', `Windows helper not found at ${this.helperPath}. Build it with npm run build:windows.`)
+    if (!existsSync(this.helperPath)) throw new DesktopProviderError('NATIVE_HELPER_MISSING', `Windows helper not found at ${this.helperPath}. ${MISSING_HELPER_GUIDANCE}`)
 
     const startup = new Promise<void>((resolve, reject) => {
       const helper = spawn(this.helperPath, [], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })

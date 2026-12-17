@@ -1,9 +1,8 @@
 import { existsSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
-import { WindowsDesktopProvider } from '../src/windows-provider.js'
+import { packagedWindowsHelperPath, WindowsDesktopProvider } from '../src/windows-provider.js'
 
-const helperPath = new URL('../.artifacts/windows/publish/HyperCUA.Windows.exe', import.meta.url)
-const canRunNativeHelper = process.platform === 'win32' && existsSync(helperPath)
+const canRunNativeHelper = process.platform === 'win32' && existsSync(packagedWindowsHelperPath)
 
 describe.skipIf(!canRunNativeHelper)('Windows native provider', () => {
   let provider: WindowsDesktopProvider | undefined

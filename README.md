@@ -2,7 +2,24 @@
 
 HyperCUA is an independent local MCP server for observing and operating desktop applications. It is a standalone MCP host capability and has no dependency on HyperAgent or DeepSeek Harness.
 
-The first implementation target is a local stdio MCP server with a platform provider interface. Windows support is in progress, followed by macOS. The Windows helper searches Start menu applications, launches selected results, enumerates running applications and windows, reads UI Automation trees, captures screenshots and supports basic input through the MCP tools.
+The first implementation target is a local stdio MCP server with a platform provider interface. Windows x64 is available, followed by macOS. The Windows helper searches Start menu applications, launches selected results, enumerates running applications and windows, reads UI Automation trees, captures screenshots and supports basic input through the MCP tools.
+
+## npm installation
+
+The published `hypercua-mcp@0.1.0` package targets Windows x64 with Node.js 22 or newer and npm. It includes a self-contained Windows helper, so users can run it without installing .NET or building from source. The compressed package is about 73 MB. On first launch, `npx` downloads it into the local npm cache. Later launches reuse that cached package. Run the MCP client in the interactive Windows desktop session you want to control.
+
+Configure your stdio MCP client to launch it with:
+
+```json
+{
+  "command": "npx",
+  "args": ["-y", "hypercua-mcp@0.1.0"]
+}
+```
+
+## Packaging
+
+Run `npm ci` on Windows with the .NET 10 SDK installed, then run `npm pack`. The `prepack` script builds the Node.js server and the self-contained Windows helper. The package includes the compiled server, helper, runtime notices, README and license. Run `npm publish --access public` to publish a new version to the npm registry. Bump `version` in `package.json` before publishing an update.
 
 ## Development
 

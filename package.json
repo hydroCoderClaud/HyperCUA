@@ -1,9 +1,21 @@
 {
   "name": "hypercua-mcp",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "Standalone local MCP server for desktop computer use",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hydroCoderClaud/HyperCUA.git"
+  },
+  "os": ["win32"],
+  "cpu": ["x64"],
+  "files": [
+    "dist/*.js",
+    "dist/windows-x64/HyperCUA.Windows.exe",
+    "dist/windows-x64/UIAutomationCore.dll",
+    "dist/windows-x64/notices/"
+  ],
   "bin": {
     "hypercua-mcp": "dist/main.js"
   },
@@ -13,6 +25,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "build:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1",
+    "prepack": "npm run build && npm run build:windows",
     "start": "node dist/main.js",
     "test": "vitest run",
     "test:windows:integration": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows-integration.ps1",

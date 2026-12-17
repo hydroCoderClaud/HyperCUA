@@ -77,7 +77,7 @@ Do not log screenshot bytes, full accessibility trees, typed or pasted text, or 
 - Define the platform-provider interface and initial static tool catalog.
 - Verify initialize, tools/list, structured tool errors, clean stdout and process shutdown.
 
-The scaffold has a standalone `hypercua-mcp` package, provider interface, fifteen advertised tools and a working stdio process. The Windows provider was added during M1.
+The standalone `hypercua-mcp` package has a provider interface and stdio process. The current server exposes 17 tools. The Windows provider was added during M1.
 
 ### M1 — Windows local provider
 

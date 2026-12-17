@@ -14,9 +14,19 @@
     <BaseOutputPath>$(MSBuildThisFileDirectory)../../.artifacts/windows/bin/</BaseOutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="$(SystemRoot)\System32\UIAutomationCore.dll" Link="UIAutomationCore.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(SystemRoot)\System32\UIAutomationCore.dll" Link="UIAutomationCore.dll"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="bin/**/*.cs;obj/**/*.cs;publish/**/*.cs;fixture/**/*.cs" />
   </ItemGroup>
+  <Target Name="CopyRuntimeNotices" AfterTargets="Publish"
+          Condition="'$(SelfContained)' == 'true'" Outputs="%(ResolvedRuntimePack.NuGetPackageId)">
+    <ItemGroup>
+      <RuntimeNotice Include="%(ResolvedRuntimePack.PackageDirectory)/LICENSE*;
+                              %(ResolvedRuntimePack.PackageDirectory)/*NOTICES*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(RuntimeNotice)"
+          DestinationFolder="$(PublishDir)/notices/%(ResolvedRuntimePack.NuGetPackageId)" />
+  </Target>
 </Project>

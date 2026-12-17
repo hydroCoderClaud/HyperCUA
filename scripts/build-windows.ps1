@@ -15,7 +15,12 @@ if ($LASTEXITCODE -ne 0 -or $sdkVersion -notmatch '^10\.') {
 
 & $dotnet publish (Join-Path $repositoryRoot 'native/windows/HyperCUA.Windows.csproj') `
   --configuration Release `
-  --output (Join-Path $repositoryRoot '.artifacts/windows/publish')
+  --runtime win-x64 `
+  --self-contained true `
+  -p:PublishSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:DebugType=None `
+  --output (Join-Path $repositoryRoot 'dist/windows-x64')
 if ($LASTEXITCODE -ne 0) {
   throw 'Windows helper publish failed.'
 }
